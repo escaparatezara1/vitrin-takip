@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitrin Takip Sistemi</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f6;font-family:Arial,sans-serif;color:#222}
+header{background:#171717;color:white;text-align:center;padding:25px 15px}
+header h1{letter-spacing:2px;margin:0}
+header p{color:#ccc;margin-bottom:0}
+.container{max-width:750px;margin:25px auto;padding:15px}
+.panel{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 15px #0001}
+select,input,button{width:100%;padding:14px;margin:9px 0;border:1px solid #ddd;border-radius:8px;font-size:16px}
+button{background:#171717;color:white;cursor:pointer;border:0}
+button:disabled{opacity:.5;cursor:not-allowed}
+.vitrin{padding:15px;margin:12px 0;border:1px solid #ddd;border-radius:9px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vitrin.done{background:#e5f7e9;border-color:#70bd82}
+.vitrin button{width:auto;min-width:105px;margin:0;padding:11px}
+.done button{background:#238344}
+.small{font-size:13px;color:#777}
+.hidden{display:none}
+.stats{background:#f3f4f6;padding:13px;border-radius:8px;margin:15px 0}
+#message{padding:12px;border-radius:8px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+<h1>VİTRİN TAKİP</h1>
+<p>Mağaza Yönetim Sistemi</p>
+</header>
+
+<div class="container">
+<div class="panel">
+<h2>Çalışan Girişi</h2>
+<p class="small">Mağazanızı seçin ve size verilen PIN kodunu girin.</p>
+<select id="storeSelect">
+<option value="">Mağaza seçiniz</option>
+</select>
+<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN kodunuz">
+<button onclick="login()">Giriş Yap</button>
+<div id="message"></div>
+</div>
+
+<div class="panel hidden" id="dashboard" style="margin-top:18px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+<h2 id="storeTitle"></h2>
+<button style="width:auto" onclick="logout()">Çıkış</button>
+</div>
+<p id="employeeName" class="small"></p>
+<div class="stats" id="stats"></div>
+<h3>Vitrin Listesi</h3>
+<div id="windowList"></div>
+</div>
+</div>
+
+<script>
+const stores = {
+"Antalya Migros":["Kadın","Erkek","Çocuk","Trf"],
+"Panora":["Kadın","Erkek","Çocuk"],
+"Korupark":["Kadın","Erkek","Çocuk","Trf"],
+"Espark":["Kadın","Erkek","Çocuk","Trf"],
+"Mersin":["Kadın"],
+"Gordion":["Kadın","Erkek","Çocuk","Trf"],
+"Bayrampaşa (İst Forum)":["Kadın","Erkek","Trf"],
+"Merter (Marmara Forum)":["Kadın","Erkek","Çocuk","Trf"],
+"Akbatı":["Kadın","Erkek","Çocuk","Trf"],
+"Meydan":["Kadın 1","Kadın 2"],
+"Samsun":["Kadın","Erkek","Çocuk"],
+"Adana":["Kadın","Erkek","Çocuk","Trf"],
+"Metromall":["Kadın","Erkek","Çocuk","Trf"],
+"İst Marina":["Kadın","Erkek","Çocuk","Trf"],
+"Galataport":["Kadın 1","Kadın 2","Erkek"],
+"Suryapı":["Kadın","Trf","Erkek 1","Erkek 2","Çocuk 1","Çocuk 2"],
+"Palladium":["Kadın 1","Kadın 2","Erkek","Çocuk","Trf"],
+"Terracity":["Kadın","Erkek","Çocuk","Trf"],
+"İzmir Hilltown":["Kadın 1","Kadın 2","Erkek 1","Erkek 2","Çocuk 1","Çocuk 2"],
+"Emaar":["Kadın 1","Kadın 2","Trf","Cro 1","Cro 2","Çocuk 1","Çocuk 2"],
+"Cevahir":["Kadın"],
+"Mall of İstanbul":["Vitrin 1","Vitrin 2","Vitrin 3","Vitrin 4"],
+"Bornova":["Erkek"],
+"Kentpark":["Kadın","Erkek"],
+"Capacity":["Kadın 1","Kadın 2","Erkek","Trt","Çocuk"],
+"Akmerkez":["Kadın 1","Kadın 2","Erkek 1","Erkek 2","Çocuk","Trf"],
+"İst Hilltown":["Kadın 1","Kadın 2","Trf 1","Trf 2","Erkek","Çocuk"],
+"Vadi":["Erkek 1","Erkek 2","Çocuk 1","Çocuk 2","Kadın 1","Kadın 2","Trf 1","Trf 2"],
+"İzmir İstinye":["Kadın 1","Kadın 2"],
+"Akasya":["Erkek 1","Erkek 2","Erkek 3","Kadın 1","Kadın 2","Trf","Çocuk"],
+"Marmara Park":["Kadın 1","Kadın 2","Erkek 1","Erkek 2"],
+"Zorlu":["Erkek","Kadın"],
+"İstiklal":["Kadın","Erkek"],
+"Nişantaşı":["Kadın","Erkek"],
+"Bağdat":["Kadın","Erkek","Yan"],
+"İstinye":["Kadın 1","Kadın 2","Erkek","Çocuk"],
+"Ankamall":["Kadın 1","Kadın 2","Erkek 1","Erkek 2"]
+};
+
+const employees = {};
+Object.keys(stores).forEach((store,index)=>{
+ employees[store]={
+  name:"Çalışan "+(index+1),
+  pin:String(1001+index)
+ };
+});
+
+let currentStore=null;
+let records=JSON.parse(localStorage.getItem("vitrinRecords")||"{}");
+
+const select=document.getElementById("storeSelect");
+Object.keys(stores).forEach(store=>{
+ const option=document.createElement("option");
+ option.value=store;
+ option.textContent=store;
+ select.appendChild(option);
+});
+
+function login(){
+ const store=select.value;
+ const pin=document.getElementById("pin").value;
+ const msg=document.getElementById("message");
+
+ if(!store){msg.textContent="Lütfen mağazanızı seçin.";return}
+ if(pin!==employees[store].pin){
+  msg.textContent="PIN kodu hatalı. Tekrar deneyin.";
+  return;
+ }
+
+ currentStore=store;
+ msg.textContent="";
+ document.getElementById("pin").value="";
+ document.getElementById("dashboard").classList.remove("hidden");
+ document.getElementById("storeTitle").textContent=store;
+ document.getElementById("employeeName").textContent=employees[store].name;
+ render();
+}
+
+function render(){
+ const list=document.getElementById("windowList");
+ list.innerHTML="";
+ const windows=stores[currentStore];
+ let completed=0;
+
+ windows.forEach((name,index)=>{
+  const key=currentStore+"_"+index;
+  const record=records[key];
+  if(record)completed++;
+
+  const item=document.createElement("div");
+  item.className="vitrin"+(record?" done":"");
+
+  const info=document.createElement("div");
+  const strong=document.createElement("strong");
+  strong.textContent=name;
+  info.appendChild(strong);
+
+  const detail=document.createElement("div");
+  detail.className="small";
+  detail.textContent=record
+   ? "Tamamlandı · "+record.employee+" · "+record.date
+   : "Henüz yapılmadı";
+  info.appendChild(detail);
+
+  const button=document.createElement("button");
+  button.textContent=record?"Yapıldı ✓":"Yapıldı";
+  button.disabled=!!record;
+  button.onclick=()=>markDone(index);
+
+  item.appendChild(info);
+  item.appendChild(button);
+  list.appendChild(item);
+ });
+
+ document.getElementById("stats").textContent=
+  "Toplam vitrin: "+windows.length+
+  " | Yapılan: "+completed+
+  " | Kalan: "+(windows.length-completed);
+}
+
+function markDone(index){
+ const key=currentStore+"_"+index;
+ if(records[key])return;
+
+ records[key]={
+  employee:employees[currentStore].name,
+  date:new Date().toLocaleString("tr-TR")
+ };
+
+ localStorage.setItem("vitrinRecords",JSON.stringify(records));
+ render();
+}
+
+function logout(){
+ currentStore=null;
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("message").textContent="";
+ document.getElementById("pin").value="";
+ select.value="";
+}
+</script>
+</body>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://wpdiwenhhkqidpcvnxps.supabase.co";
+const SUPABASE_KEY = "sb_publishable_7FZtZe6bap88mH364RAgdA_laJS1Fcy";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+console.log("Supabase bağlantısı hazır!");
+</script>
+</html>
